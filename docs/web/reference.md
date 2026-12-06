@@ -72,13 +72,17 @@ schinese, ok := storefront.LookupLanguage("schinese")
 ```
 
 `NormalizeReleaseDate` recognizes exact days, months, quarters, years, and TBA
-values. Unrecognized non-empty text is preserved with `unknown` precision.
+values, including Simplified Chinese exact days and the coming-soon label. Unrecognized non-empty text is preserved with `unknown` precision.
 `ParseSupportedLanguages` preserves unknown language names and the optional
 full-audio marker instead of failing the surrounding Storefront response.
 
 `GetAdjacentPartnerEvents` wraps the public Store events JSON endpoint used by
 Steam partner news pages. The method exposes a stable typed subset and preserves
 raw nested payloads for callers that need fields not yet typed by the SDK.
+Use `PartnerEvent.CoverURL` for the localized capsule or title image when Steam provides one.
+Use `PartnerEvent.AnnouncementURL` for the article link. Store event routes use
+the outer event GID. Community announcement routes use the announcement body GID.
+The raw `AnnouncementBody.URL` remains available.
 
 `CollectAppReviews` builds on `ListAppReviews` and accumulates reviews into
 memory only when callers provide an explicit `MaxPages` or `MaxReviews` bound.

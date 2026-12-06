@@ -1,8 +1,10 @@
 package freeclaim
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -172,37 +174,41 @@ func (c *Client) claimPackageWithJar(ctx context.Context, jar http.CookieJar, re
 }
 
 func parseAddToCartForm(body []byte, packageID uint32) (url.Values, error) {
-	document, err := html.Parse(strings.NewReader(string(body)))
-	if err != nil {
-		return nil, &Error{Code: ErrorCodeParse, Op: "claim_package", Message: "parse app page html failed", Err: err}
-	}
-
+	tokens := html.NewTokenizer(bytes.NewReader(body))
 	formName := fmt.Sprintf("add_to_cart_%d", packageID)
-	form := firstNode(document, func(node *html.Node) bool {
-		if node.Type != html.ElementNode || node.Data != "form" {
-			return false
+	var values url.Values
+	for {
+		switch tokens.Next() {
+		case html.ErrorToken:
+			if err := tokens.Err(); err != io.EOF {
+				return nil, &Error{Code: ErrorCodeParse, Op: "claim_package", Message: "parse app page html failed", Err: err}
+			}
+			if values == nil {
+				return nil, &Error{Code: ErrorCodeParse, Op: "claim_package", Message: "add_to_cart form not found"}
+			}
+			return values, nil
+		case html.EndTagToken:
+			if values != nil && tokens.Token().Data == "form" {
+				return values, nil
+			}
+		case html.StartTagToken, html.SelfClosingTagToken:
+			token := tokens.Token()
+			if values == nil {
+				if token.Data == "form" && (tokenAttr(token, "name") == formName || tokenAttr(token, "id") == formName) {
+					values = url.Values{}
+				}
+				continue
+			}
+			if token.Data != "input" {
+				continue
+			}
+			inputType := strings.TrimSpace(tokenAttr(token, "type"))
+			name := strings.TrimSpace(tokenAttr(token, "name"))
+			if name != "" && (inputType == "" || strings.EqualFold(inputType, "hidden")) {
+				values.Set(name, tokenAttr(token, "value"))
+			}
 		}
-		return nodeAttr(node, "name") == formName || nodeAttr(node, "id") == formName
-	})
-	if form == nil {
-		return nil, &Error{Code: ErrorCodeParse, Op: "claim_package", Message: "add_to_cart form not found"}
 	}
-
-	values := url.Values{}
-	visitNodes(form, func(node *html.Node) {
-		if node.Type != html.ElementNode || node.Data != "input" {
-			return
-		}
-		if inputType := strings.ToLower(strings.TrimSpace(nodeAttr(node, "type"))); inputType != "" && inputType != "hidden" {
-			return
-		}
-		name := strings.TrimSpace(nodeAttr(node, "name"))
-		if name == "" {
-			return
-		}
-		values.Set(name, nodeAttr(node, "value"))
-	})
-	return values, nil
 }
 
 func claimBodyContainsSuccess(body []byte) bool {

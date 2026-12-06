@@ -44,10 +44,11 @@ type NormalizedReleaseDate struct {
 
 var (
 	releaseQuarterPattern = regexp.MustCompile(`(?i)^q([1-4])\s+([0-9]{4})$`)
+	releaseChineseDay     = regexp.MustCompile(`^([0-9]{4})[\p{Zs}\t]*年[\p{Zs}\t]*([0-9]{1,2})[\p{Zs}\t]*月[\p{Zs}\t]*([0-9]{1,2})[\p{Zs}\t]*日$`)
 	releaseYearPattern    = regexp.MustCompile(`^[0-9]{4}$`)
 )
 
-// NormalizeReleaseDate converts Steam's English Storefront release-date text
+// NormalizeReleaseDate converts observed Steam Storefront release-date text
 // into a stable typed result. Unrecognized text is preserved with unknown
 // precision and never causes the surrounding Storefront response to fail.
 func NormalizeReleaseDate(value *StoreReleaseDate) NormalizedReleaseDate {
@@ -70,7 +71,7 @@ func NormalizeReleaseDate(value *StoreReleaseDate) NormalizedReleaseDate {
 	}
 
 	switch strings.ToLower(raw) {
-	case "coming soon", "tba", "to be announced":
+	case "coming soon", "tba", "to be announced", "即将推出":
 		result.Precision = ReleaseDatePrecisionTBA
 		return result
 	}
@@ -100,24 +101,14 @@ func NormalizeReleaseDate(value *StoreReleaseDate) NormalizedReleaseDate {
 		return result
 	}
 
-	for _, layout := range []string{
-		"2 Jan, 2006",
-		"Jan 2, 2006",
-		"2 January, 2006",
-		"January 2, 2006",
-		"2006-01-02",
-		"2006.01.02",
-	} {
-		if parsed, err := time.ParseInLocation(layout, raw, time.UTC); err == nil {
-			date := time.Date(parsed.Year(), parsed.Month(), parsed.Day(), 0, 0, 0, 0, time.UTC)
-			result.Precision = ReleaseDatePrecisionDay
-			result.ExactDate = &date
-			result.Year = date.Year()
-			result.Month = int(date.Month())
-			result.RangeStart = &date
-			result.RangeEnd = &date
-			return result
-		}
+	if day, ok := parseReleaseDay(raw); ok {
+		result.Precision = ReleaseDatePrecisionDay
+		result.ExactDate = &day
+		result.Year = day.Year()
+		result.Month = int(day.Month())
+		result.RangeStart = &day
+		result.RangeEnd = &day
+		return result
 	}
 
 	for _, layout := range []string{"January 2006", "Jan 2006"} {
@@ -135,4 +126,24 @@ func NormalizeReleaseDate(value *StoreReleaseDate) NormalizedReleaseDate {
 
 	result.Precision = ReleaseDatePrecisionUnknown
 	return result
+}
+
+func parseReleaseDay(raw string) (time.Time, bool) {
+	if parts := releaseChineseDay.FindStringSubmatch(raw); parts != nil {
+		day, err := time.Parse("2006-1-2", strings.Join(parts[1:], "-"))
+		return day, err == nil
+	}
+	for _, layout := range []string{
+		"2 Jan, 2006",
+		"Jan 2, 2006",
+		"2 January, 2006",
+		"January 2, 2006",
+		"2006-01-02",
+		"2006.01.02",
+	} {
+		if day, err := time.Parse(layout, raw); err == nil {
+			return day, true
+		}
+	}
+	return time.Time{}, false
 }

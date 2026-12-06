@@ -27,3 +27,23 @@ type NewsItem struct {
 	AppID         uint32   `json:"appid"`
 	Tags          []string `json:"tags"`
 }
+
+// AnnouncementAuthor returns the reported author of an exact Community
+// Announcements match by title and timestamp. An ambiguous match provides
+// no attribution.
+func (n AppNews) AnnouncementAuthor(title string, timestamp int64) string {
+	if n.AppID == 0 || title == "" || timestamp <= 0 {
+		return ""
+	}
+	var author string
+	for _, item := range n.NewsItems {
+		if item.AppID != n.AppID || item.FeedName != "steam_community_announcements" || item.Title != title || item.Date != timestamp || item.Author == "" {
+			continue
+		}
+		if author != "" && author != item.Author {
+			return ""
+		}
+		author = item.Author
+	}
+	return author
+}

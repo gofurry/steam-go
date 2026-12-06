@@ -4,12 +4,15 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"io"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 
 	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
 )
 
 const (
@@ -101,86 +104,122 @@ func (c *Client) SearchPromotions(ctx context.Context, opts *SearchPromotionsOpt
 }
 
 func parseSearchResultsHTML(markup string, base *url.URL) ([]FreePromotion, error) {
-	document, err := html.Parse(strings.NewReader("<html><body>" + markup + "</body></html>"))
-	if err != nil {
-		return nil, err
-	}
-
-	promotions := make([]FreePromotion, 0)
-	visitNodes(document, func(node *html.Node) {
-		if node.Type != html.ElementNode || node.Data != "a" || !hasClass(node, "search_result_row") {
-			return
+	tokens := html.NewTokenizer(strings.NewReader(markup))
+	promotions := []FreePromotion{}
+	var row *promotionRow
+	for {
+		kind := tokens.Next()
+		if kind == html.ErrorToken && tokens.Err() != io.EOF {
+			return nil, tokens.Err()
 		}
-
-		appID, ok := parseNodeAppID(node)
-		if !ok {
-			return
-		}
-		discountBlock := firstNode(node, func(child *html.Node) bool {
-			return child.Type == html.ElementNode && hasClass(child, "discount_block")
-		})
-		if discountBlock == nil {
-			return
-		}
-		if nodeAttr(discountBlock, "data-discount") != "100" || nodeAttr(discountBlock, "data-price-final") != "0" {
-			return
-		}
-		originalPrice := textContent(firstNode(node, func(child *html.Node) bool {
-			return child.Type == html.ElementNode && hasClass(child, "discount_original_price")
-		}))
-		if strings.TrimSpace(originalPrice) == "" {
-			return
-		}
-
-		storeURL := nodeAttr(node, "href")
-		if base != nil && storeURL != "" {
-			if parsed, err := url.Parse(storeURL); err == nil {
-				storeURL = base.ResolveReference(parsed).String()
+		token := tokens.Token()
+		// An anchor starts or ends a result. EOF also closes a final partial row.
+		if kind == html.ErrorToken || token.DataAtom == atom.A {
+			if row != nil {
+				if promotion, ok := row.promotion(); ok {
+					promotions = append(promotions, promotion)
+				}
+				row = nil
 			}
+			if kind == html.ErrorToken {
+				return promotions, nil
+			}
+			if kind != html.EndTagToken && slices.Contains(strings.Fields(tokenAttr(token, "class")), "search_result_row") {
+				row = readPromotionRow(token, base)
+			}
+			continue
 		}
-		capsuleURL := ""
-		if image := firstNode(node, func(child *html.Node) bool {
-			return child.Type == html.ElementNode && child.Data == "img"
-		}); image != nil {
-			capsuleURL = nodeAttr(image, "src")
+		if row != nil {
+			row.read(token)
 		}
-		discount := textContent(firstNode(node, func(child *html.Node) bool {
-			return child.Type == html.ElementNode && hasClass(child, "discount_pct")
-		}))
-		if discount == "" {
-			discount = "-" + nodeAttr(discountBlock, "data-discount") + "%"
-		}
-		finalPrice := textContent(firstNode(node, func(child *html.Node) bool {
-			return child.Type == html.ElementNode && hasClass(child, "discount_final_price")
-		}))
-		title := textContent(firstNode(node, func(child *html.Node) bool {
-			return child.Type == html.ElementNode && hasClass(child, "title")
-		}))
-
-		promotions = append(promotions, FreePromotion{
-			AppID:         appID,
-			Title:         title,
-			StoreURL:      storeURL,
-			CapsuleURL:    capsuleURL,
-			OriginalPrice: strings.TrimSpace(originalPrice),
-			FinalPrice:    strings.TrimSpace(finalPrice),
-			Discount:      strings.TrimSpace(discount),
-		})
-	})
-	return promotions, nil
+	}
 }
 
-func parseNodeAppID(node *html.Node) (uint32, bool) {
-	raw := strings.TrimSpace(nodeAttr(node, "data-ds-appid"))
-	if raw == "" {
-		return 0, false
+type promotionRow struct {
+	appID         uint32
+	storeURL      string
+	capsuleURL    string
+	hasImage      bool
+	hasPriceBlock bool
+	freeDiscount  bool
+	text          [4]promotionText
+}
+
+type promotionText struct {
+	class string
+	tag   string
+	depth int
+	value strings.Builder
+}
+
+func readPromotionRow(anchor html.Token, base *url.URL) *promotionRow {
+	appIDText, _, _ := strings.Cut(tokenAttr(anchor, "data-ds-appid"), ",")
+	appID, err := strconv.ParseUint(strings.TrimSpace(appIDText), 10, 32)
+	if err != nil || appID == 0 {
+		return nil
 	}
-	if comma := strings.IndexByte(raw, ','); comma >= 0 {
-		raw = raw[:comma]
+	storeURL := tokenAttr(anchor, "href")
+	if base != nil && storeURL != "" {
+		if parsed, err := url.Parse(storeURL); err == nil {
+			storeURL = base.ResolveReference(parsed).String()
+		}
 	}
-	value, err := strconv.ParseUint(strings.TrimSpace(raw), 10, 32)
-	if err != nil || value == 0 {
-		return 0, false
+	return &promotionRow{appID: uint32(appID), storeURL: storeURL, text: [4]promotionText{
+		{class: "title"}, {class: "discount_original_price"}, {class: "discount_final_price"}, {class: "discount_pct"},
+	}}
+}
+
+func (r *promotionRow) read(token html.Token) {
+	switch token.Type {
+	case html.StartTagToken, html.SelfClosingTagToken:
+		classes := strings.Fields(tokenAttr(token, "class"))
+		if token.Data == "img" && !r.hasImage {
+			r.hasImage = true
+			r.capsuleURL = tokenAttr(token, "src")
+		}
+		if !r.hasPriceBlock && slices.Contains(classes, "discount_block") {
+			r.hasPriceBlock = true
+			r.freeDiscount = tokenAttr(token, "data-discount") == "100" && tokenAttr(token, "data-price-final") == "0"
+		}
+		for i := range r.text {
+			field := &r.text[i]
+			if field.tag == "" && slices.Contains(classes, field.class) {
+				field.tag = token.Data
+				if token.Type == html.StartTagToken {
+					field.depth = 1
+				}
+			} else if token.Type == html.StartTagToken && field.depth > 0 && field.tag == token.Data {
+				field.depth++
+			}
+		}
+	case html.EndTagToken, html.TextToken:
+		for i := range r.text {
+			field := &r.text[i]
+			if field.depth <= 0 {
+				continue
+			}
+			if token.Type == html.EndTagToken && token.Data == field.tag {
+				field.depth--
+			}
+			if token.Type == html.TextToken {
+				field.value.WriteString(token.Data)
+			}
+		}
 	}
-	return uint32(value), true
+}
+
+func (r *promotionRow) promotion() (FreePromotion, bool) {
+	original := strings.TrimSpace(r.text[1].value.String())
+	if !r.freeDiscount || original == "" {
+		return FreePromotion{}, false
+	}
+	discount := strings.TrimSpace(r.text[3].value.String())
+	if discount == "" {
+		discount = "-100%"
+	}
+	return FreePromotion{
+		AppID: r.appID, StoreURL: r.storeURL, CapsuleURL: r.capsuleURL,
+		Title: strings.TrimSpace(r.text[0].value.String()), OriginalPrice: original,
+		FinalPrice: strings.TrimSpace(r.text[2].value.String()), Discount: discount,
+	}, true
 }
