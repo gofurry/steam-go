@@ -27,7 +27,7 @@ func TestClaimPackageUsesProviderAndOwnershipFallback(t *testing.T) {
 			}
 			_, _ = w.Write([]byte(`{"rgOwnedApps":[10]}`))
 		case "/app/10/":
-			_, _ = w.Write([]byte(`<html><body><form name="add_to_cart_100"><input type="hidden" name="snr" value="1_abc"/><input type="hidden" name="originating_snr" value="1_origin"/></form></body></html>`))
+			_, _ = w.Write([]byte(`<html><body><form name="add_to_cart_100"><input type="hidden" name="snr" value="1_abc"/><input type="hidden" name="originating_snr" value="1_origin"/></form><form name="add_to_cart_101"><input name="snr" value="other"/></form></body></html>`))
 		case "/checkout/addfreelicense":
 			if err := r.ParseForm(); err != nil {
 				t.Fatalf("ParseForm returned error: %v", err)
@@ -40,6 +40,9 @@ func TestClaimPackageUsesProviderAndOwnershipFallback(t *testing.T) {
 			}
 			if got := r.Form.Get("sessionid"); got != "store-session" {
 				t.Fatalf("unexpected sessionid: %q", got)
+			}
+			if got := r.Form.Get("snr"); got != "1_abc" {
+				t.Fatalf("unexpected search reference: %q", got)
 			}
 			if got := r.Header.Get("Origin"); got != server.URL {
 				t.Fatalf("unexpected origin: %q", got)

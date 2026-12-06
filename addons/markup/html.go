@@ -64,34 +64,21 @@ func sanitizeHTML(input string, cfg config) string {
 }
 
 func htmlToText(input string) string {
-	root, err := xhtml.Parse(strings.NewReader("<div>" + input + "</div>"))
-	if err != nil {
-		return strings.Join(strings.Fields(input), " ")
-	}
+	tokens := xhtml.NewTokenizer(strings.NewReader(input))
 	var builder strings.Builder
-	var walk func(*xhtml.Node)
-	walk = func(node *xhtml.Node) {
-		if node.Type == xhtml.TextNode {
-			text := strings.TrimSpace(node.Data)
-			if text != "" {
-				if builder.Len() > 0 {
-					builder.WriteByte(' ')
-				}
-				builder.WriteString(text)
+	for {
+		switch tokens.Next() {
+		case xhtml.ErrorToken:
+			return strings.Join(strings.Fields(builder.String()), " ")
+		case xhtml.TextToken:
+			text := strings.TrimSpace(string(tokens.Text()))
+			if text == "" {
+				continue
 			}
-		}
-		if node.Type == xhtml.ElementNode {
-			switch node.Data {
-			case "br", "p", "li", "h1", "h2", "h3", "blockquote":
-				if builder.Len() > 0 {
-					builder.WriteByte(' ')
-				}
+			if builder.Len() > 0 {
+				builder.WriteByte(' ')
 			}
-		}
-		for child := node.FirstChild; child != nil; child = child.NextSibling {
-			walk(child)
+			builder.WriteString(text)
 		}
 	}
-	walk(root)
-	return strings.Join(strings.Fields(builder.String()), " ")
 }
