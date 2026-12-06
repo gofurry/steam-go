@@ -448,6 +448,8 @@ Notes:
 - Conditional cache revalidation that returns `304 Not Modified` also emits an observer event with `CacheHit=true` and `ConditionalHit=true`.
 - Request observer events do not include headers, bodies, API keys, tokens, cookies, raw query strings, or proxy passwords.
 
+Use `AppNews.AnnouncementAuthor` to attribute a Storefront event when the same app, title, and publication timestamp identify an official Community Announcement. The result is empty when the feed has no unambiguous attribution.
+
 ## Examples
 
 - `go run ./examples/a2s -server 1.2.3.4:27015 -query info`

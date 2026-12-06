@@ -6,6 +6,14 @@ Entries marked `Unreleased` are prepared for release and have not yet been tagge
 
 ## Unreleased
 
+### Added
+
+- Resolve Storefront partner event covers and match official Community Announcements by title and timestamp for attribution.
+
+### Fixed
+
+- Normalize spaced and compact Simplified Chinese Storefront release dates and the Steam coming-soon label.
+
 ## 1.3.12 - 2026-09-27
 
 ### Added

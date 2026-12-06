@@ -12,6 +12,7 @@ type AdjacentPartnerEventsResponse struct {
 type PartnerEvent struct {
 	GID               string                  `json:"gid,omitempty"`
 	ClanSteamID       string                  `json:"clan_steamid,omitempty"`
+	JSONData          json.RawMessage         `json:"jsondata,omitempty"`
 	AppID             uint32                  `json:"appid,omitempty"`
 	EventName         string                  `json:"event_name,omitempty"`
 	EventType         int                     `json:"event_type,omitempty"`

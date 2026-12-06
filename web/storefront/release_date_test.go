@@ -42,6 +42,11 @@ func TestNormalizeReleaseDate(t *testing.T) {
 		{name: "coming soon", value: &StoreReleaseDate{ComingSoon: true, Date: "Coming Soon"}, precision: ReleaseDatePrecisionTBA, comingSoon: true},
 		{name: "tba case and trim", value: &StoreReleaseDate{Date: "  tBa  "}, precision: ReleaseDatePrecisionTBA, raw: "tBa"},
 		{name: "announced", value: &StoreReleaseDate{Date: "To Be Announced"}, precision: ReleaseDatePrecisionTBA},
+		{name: "Chinese upcoming spaced", value: &StoreReleaseDate{ComingSoon: true, Date: "2027 年 1 月 18 日"}, precision: ReleaseDatePrecisionDay, exact: "2027-01-18", start: "2027-01-18", end: "2027-01-18", year: 2027, month: 1, comingSoon: true, raw: "2027 年 1 月 18 日"},
+		{name: "Chinese compact", value: &StoreReleaseDate{Date: "2027年1月18日"}, precision: ReleaseDatePrecisionDay, exact: "2027-01-18", start: "2027-01-18", end: "2027-01-18", year: 2027, month: 1},
+		{name: "Chinese released spaced", value: &StoreReleaseDate{Date: "2025 年 11 月 6 日"}, precision: ReleaseDatePrecisionDay, exact: "2025-11-06", start: "2025-11-06", end: "2025-11-06", year: 2025, month: 11},
+		{name: "Chinese coming soon", value: &StoreReleaseDate{ComingSoon: true, Date: "即将推出"}, precision: ReleaseDatePrecisionTBA, comingSoon: true, raw: "即将推出"},
+		{name: "Chinese invalid date", value: &StoreReleaseDate{Date: "2027 年 2 月 29 日"}, precision: ReleaseDatePrecisionUnknown, raw: "2027 年 2 月 29 日"},
 		{name: "unknown", value: &StoreReleaseDate{ComingSoon: true, Date: "  Late 2027  "}, precision: ReleaseDatePrecisionUnknown, comingSoon: true, raw: "Late 2027"},
 	}
 
