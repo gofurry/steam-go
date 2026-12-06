@@ -6,13 +6,17 @@ Entries marked `Unreleased` are prepared for release and have not yet been tagge
 
 ## Unreleased
 
+## 1.3.13 - 2026-12-06
+
 ### Added
 
+- Normalize spaced and compact Simplified Chinese Storefront release dates and the Steam coming-soon label.
 - Resolve Storefront partner event covers and match official Community Announcements by title and timestamp for attribution.
 
 ### Fixed
 
-- Normalize spaced and compact Simplified Chinese Storefront release dates and the Steam coming-soon label.
+- Resolve Storefront announcement links using the identity required by each Steam route.
+- Use streaming HTML tokens for Freeclaim and plain-text conversion to avoid the parser path affected by GO-2026-6860.
 
 ## 1.3.12 - 2026-09-27
 
