@@ -84,6 +84,8 @@ Use `PartnerEvent.AnnouncementURL` for the article link. Store event routes use
 the outer event GID. Community announcement routes use the announcement body GID.
 The raw `AnnouncementBody.URL` remains available.
 
+The observed, unofficial endpoint accepts one positive `AnnouncementGID` or `EventGID`. Anchors can repeat in the response. Zero counts keep the defaults (1 before, 10 after) unless `CountBeforeSet` or `CountAfterSet` is true. Steam may change ordering and coverage.
+
 `CollectAppReviews` builds on `ListAppReviews` and accumulates reviews into
 memory only when callers provide an explicit `MaxPages` or `MaxReviews` bound.
 

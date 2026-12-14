@@ -72,6 +72,8 @@ schinese, ok := storefront.LookupLanguage("schinese")
 商店新闻 / 活动页附近的 partner event。方法提供稳定 typed 子集，并保留嵌套
 raw payload，方便调用方读取 SDK 暂未 typed 的字段。
 
+实测此非官方接口可传正数 `AnnouncementGID` 或 `EventGID`，两者互斥。返回值可能重复锚点。计数为零时默认前取 1、后取 10，显式传零请将对应的 `CountBeforeSet` 或 `CountAfterSet` 设为 true。上游顺序和覆盖范围可能变化。
+
 `CollectAppReviews` 基于 `ListAppReviews` 聚合 reviews，但必须由调用方显式设置
 `MaxPages` 或 `MaxReviews`，避免默认无限抓取。
 

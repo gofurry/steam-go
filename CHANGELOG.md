@@ -6,6 +6,10 @@ Entries marked `Unreleased` are prepared for release and have not yet been tagge
 
 ## Unreleased
 
+### Added
+
+- Page through Storefront partner events with an announcement or event GID and explicit zero counts.
+
 ## 1.3.13 - 2026-12-06
 
 ### Added
