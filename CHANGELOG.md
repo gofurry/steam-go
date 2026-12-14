@@ -4,13 +4,12 @@ All notable changes to this project are documented in this file.
 
 Entries marked `Unreleased` are prepared for release and have not yet been tagged.
 
-## Unreleased
+## 1.3.14 - 2026-12-14
 
 ### Added
 
-- Request StoreBrowse language support alongside assets and resolve both language enums with per-column presence.
-
-- Page through Storefront partner events with an announcement or event GID and explicit zero counts.
+- Request a Storefront partner event window by announcement or event GID. Set either count explicitly to zero without changing the defaults for omitted counts.
+- Request structured language support with StoreBrowse assets. `storefront.StoreBrowseLanguage` resolves platform and additional language IDs and preserves missing interface, subtitle and full audio flags.
 
 ## 1.3.13 - 2026-12-06
 

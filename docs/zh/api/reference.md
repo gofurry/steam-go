@@ -143,6 +143,7 @@ languages := storefront.ParseSupportedLanguages(details.SupportedLanguages)
 说明：
 
 - `GetItems` 通过 `storebrowseservice.GetItemsRequest` 传入 typed `input_json`。
+- 设置 `StoreBrowseDataRequest.IncludeSupportedLanguages` 后可从 `StoreItem.SupportedLanguages` 读取语言支持，也可以同时请求素材。每条 `SupportedLanguage` 保留两类数字语言 ID 和三项可选标记。转换方式见 [Web 参考中的 storefront.StoreBrowseLanguage](../web/reference.md)。
 - `assets` 字段使用 `map[string]string`，以适应 Steam 增减资源 key。
 - `related_items`、`categories` 等复杂易变子树保留为 `json.RawMessage`。
 
