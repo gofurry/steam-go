@@ -76,6 +76,15 @@ values, including Simplified Chinese exact days and the coming-soon label. Unrec
 `ParseSupportedLanguages` preserves unknown language names and the optional
 full-audio marker instead of failing the surrounding Storefront response.
 
+For the three store columns, set `IncludeSupportedLanguages: true` in
+`storebrowseservice.StoreBrowseDataRequest` alongside `IncludeAssets`. Read
+`StoreItem.SupportedLanguages` from `GetItems` and call
+`support, valid := storefront.StoreBrowseLanguage(row)`. Exactly one of
+`elanguage` and `eadditionallanguage` must be nonnegative. Unknown numeric
+IDs keep their field and number in `SteamName` with `Known=false`.
+`supported` means Interface. A missing flag stays nil, distinct from false.
+The request language selects the store context, not the supported languages.
+
 `GetAdjacentPartnerEvents` wraps the public Store events JSON endpoint used by
 Steam partner news pages. The method exposes a stable typed subset and preserves
 raw nested payloads for callers that need fields not yet typed by the SDK.

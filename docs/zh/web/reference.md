@@ -68,6 +68,14 @@ schinese, ok := storefront.LookupLanguage("schinese")
 非空文本会原样保留并标记为 `unknown`。`ParseSupportedLanguages` 会保留未知语言
 名称与可选的 full-audio 标记，不会让外围 Storefront response 失败。
 
+需要商店三列时，给 `storebrowseservice.StoreBrowseDataRequest` 同时设置
+`IncludeSupportedLanguages: true` 和 `IncludeAssets: true`。遍历 `GetItems`
+返回的 `StoreItem.SupportedLanguages`，调用
+`support, valid := storefront.StoreBrowseLanguage(row)`。
+`elanguage` 与 `eadditionallanguage` 必须恰有一个非负值。未知编号在
+`SteamName` 中保留字段名和编号，`Known=false`。其中 `supported` 表示界面，
+缺失布尔字段保持 nil，与明确的 false 区分。请求语言不代表游戏支持的语言。
+
 `GetAdjacentPartnerEvents` 封装公开 Store events JSON 接口，适合读取 Steam
 商店新闻 / 活动页附近的 partner event。方法提供稳定 typed 子集，并保留嵌套
 raw payload，方便调用方读取 SDK 暂未 typed 的字段。

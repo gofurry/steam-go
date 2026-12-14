@@ -8,6 +8,8 @@ Entries marked `Unreleased` are prepared for release and have not yet been tagge
 
 ### Added
 
+- Request StoreBrowse language support alongside assets and resolve both language enums with per-column presence.
+
 - Page through Storefront partner events with an announcement or event GID and explicit zero counts.
 
 ## 1.3.13 - 2026-12-06
