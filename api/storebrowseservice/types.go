@@ -51,7 +51,18 @@ type StoreBrowseContext struct {
 
 // StoreBrowseDataRequest controls optional Store item payload sections.
 type StoreBrowseDataRequest struct {
-	IncludeAssets bool `json:"include_assets,omitempty"`
+	IncludeAssets             bool `json:"include_assets,omitempty"`
+	IncludeSupportedLanguages bool `json:"include_supported_languages,omitempty"`
+}
+
+// SupportedLanguage preserves StoreItem.SupportedLanguage presence. A missing
+// ID or -1 is unset. Zero identifies English or, in the additional enum, Afrikaans.
+type SupportedLanguage struct {
+	ELanguage           *int32 `json:"elanguage,omitempty"`
+	EAdditionalLanguage *int32 `json:"eadditionallanguage,omitempty"`
+	Supported           *bool  `json:"supported,omitempty"`
+	FullAudio           *bool  `json:"full_audio,omitempty"`
+	Subtitles           *bool  `json:"subtitles,omitempty"`
 }
 
 // GetItemsResponse matches IStoreBrowseService/GetItems/v1.
@@ -77,8 +88,9 @@ type StoreItem struct {
 	Type         int             `json:"type,omitempty"`
 	Assets       StoreItemAssets `json:"assets,omitempty"`
 
-	RelatedItems json.RawMessage `json:"related_items,omitempty"`
-	Categories   json.RawMessage `json:"categories,omitempty"`
+	SupportedLanguages []SupportedLanguage `json:"supported_languages,omitempty"`
+	RelatedItems       json.RawMessage     `json:"related_items,omitempty"`
+	Categories         json.RawMessage     `json:"categories,omitempty"`
 }
 
 // StoreItemAssets contains Steam's asset metadata for one Store item.

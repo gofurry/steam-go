@@ -194,6 +194,7 @@ Notes:
 
 Notes:
 - `GetItems` accepts typed `input_json` through `storebrowseservice.GetItemsRequest`.
+- Set `StoreBrowseDataRequest.IncludeSupportedLanguages` to read `StoreItem.SupportedLanguages` in the same request as optional assets. Each `SupportedLanguage` preserves both numeric language IDs and all three optional flags. See [language normalization](../web/reference.md) for `storefront.StoreBrowseLanguage`.
 - The `assets` field is exposed as `map[string]string` because Steam may add or remove asset keys over time.
 - Complex Store item subtrees such as `related_items` and `categories` remain `json.RawMessage`.
 

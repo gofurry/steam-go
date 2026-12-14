@@ -27,6 +27,7 @@ func TestGetItemsBuildsInputJSONAndDecodesAssets(t *testing.T) {
 					"name": "Fixture Game",
 					"store_url_path": "app/4710650/Fixture_Game/",
 					"appid": 4710650,
+					"supported_languages": [{"elanguage":0,"supported":true,"full_audio":false}],
 					"assets": {
 						"asset_url_format": "steam/apps/4710650/${FILENAME}?t=1781233831",
 						"library_capsule": "0508d712ca859e3ef0921a32c49088ccfb05b0a0/library_capsule.jpg",
@@ -50,7 +51,7 @@ func TestGetItemsBuildsInputJSONAndDecodesAssets(t *testing.T) {
 			Language:    " english ",
 		},
 		DataRequest: &StoreBrowseDataRequest{
-			IncludeAssets: true,
+			IncludeAssets: true, IncludeSupportedLanguages: true,
 		},
 	})
 	if err != nil {
@@ -60,6 +61,13 @@ func TestGetItemsBuildsInputJSONAndDecodesAssets(t *testing.T) {
 		t.Fatalf("store item count = %d, want 1", len(resp.Response.StoreItems))
 	}
 	item := resp.Response.StoreItems[0]
+	if len(item.SupportedLanguages) != 1 {
+		t.Fatal("missing language row")
+	}
+	row := item.SupportedLanguages[0]
+	if row.ELanguage == nil || *row.ELanguage != 0 || row.Supported == nil || !*row.Supported || row.FullAudio == nil || *row.FullAudio || row.Subtitles != nil {
+		t.Fatal("lost zero ID or boolean presence")
+	}
 	if item.AppID != 4710650 || item.Name != "Fixture Game" {
 		t.Fatalf("unexpected item: %#v", item)
 	}
@@ -89,7 +97,7 @@ func TestGetItemsBuildsInputJSONAndDecodesAssets(t *testing.T) {
 	if input.Context == nil || input.Context.CountryCode != "US" || input.Context.Language != "english" {
 		t.Fatalf("unexpected context: %#v", input.Context)
 	}
-	if input.DataRequest == nil || !input.DataRequest.IncludeAssets {
+	if input.DataRequest == nil || !input.DataRequest.IncludeAssets || !input.DataRequest.IncludeSupportedLanguages {
 		t.Fatalf("unexpected data_request: %#v", input.DataRequest)
 	}
 }

@@ -88,6 +88,7 @@ This directory keeps project documentation that is too detailed for the reposito
 - [v1.3.6 Release Notes](zh/releases/v1.3.6.md)
 - [v1.3.9 Release Notes](zh/releases/v1.3.9.md)
 - [v1.3.12 Release Notes 草案（未发布）](zh/releases/v1.3.12.md)
+- [v1.3.14 release notes](releases/v1.3.14.md)
 
 ## Wiki Sources
 

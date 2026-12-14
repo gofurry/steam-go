@@ -30,9 +30,8 @@ type LanguageDefinition struct {
 	Tier         LanguageTier `json:"tier"`
 }
 
-// LanguageSupport is one language parsed from Storefront
-// supported_languages text. Interface and Subtitles remain nil because that
-// field does not reliably encode those columns.
+// LanguageSupport holds per-column evidence. AppDetails text leaves Interface
+// and Subtitles unknown. StoreBrowse can supply all three columns.
 type LanguageSupport struct {
 	Code         string       `json:"code"`
 	SteamName    string       `json:"steam_name"`

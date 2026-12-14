@@ -24,6 +24,12 @@ type GetAdjacentPartnerEventsOptions struct {
 	CountBefore  int
 	CountAfter   int
 	LanguageList string
+	// A zero count selects the default unless the corresponding Set flag is true.
+	CountBeforeSet bool
+	CountAfterSet  bool
+	// Specify at most one positive anchor. Zero omits the parameter.
+	AnnouncementGID uint64
+	EventGID        uint64
 }
 
 // GetAdjacentPartnerEvents returns Storefront adjacent partner events for one AppID.
@@ -51,16 +57,26 @@ func (s *Service) GetAdjacentPartnerEventsRaw(ctx context.Context, appID uint32,
 		if opts.CountAfter < 0 {
 			return nil, sdkerrors.New(sdkerrors.KindRequestBuild, 0, "count after must not be negative", nil, nil)
 		}
-		if opts.CountBefore > 0 {
+		if opts.CountBefore > 0 || opts.CountBeforeSet {
 			countBefore = opts.CountBefore
 		}
-		if opts.CountAfter > 0 {
+		if opts.CountAfter > 0 || opts.CountAfterSet {
 			countAfter = opts.CountAfter
 		}
 		languageList = strings.TrimSpace(opts.LanguageList)
 	}
 
 	query := url.Values{}
+	if opts != nil {
+		switch {
+		case opts.EventGID != 0 && opts.AnnouncementGID != 0:
+			return nil, sdkerrors.New(sdkerrors.KindRequestBuild, 0, "only one partner event anchor is allowed", nil, nil)
+		case opts.EventGID != 0:
+			query.Set("gidevent", strconv.FormatUint(opts.EventGID, 10))
+		case opts.AnnouncementGID != 0:
+			query.Set("gidannouncement", strconv.FormatUint(opts.AnnouncementGID, 10))
+		}
+	}
 	query.Set("appid", strconv.FormatUint(uint64(appID), 10))
 	query.Set("count_before", strconv.Itoa(countBefore))
 	query.Set("count_after", strconv.Itoa(countAfter))

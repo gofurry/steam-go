@@ -76,6 +76,15 @@ values, including Simplified Chinese exact days and the coming-soon label. Unrec
 `ParseSupportedLanguages` preserves unknown language names and the optional
 full-audio marker instead of failing the surrounding Storefront response.
 
+For the three store columns, set `IncludeSupportedLanguages: true` in
+`storebrowseservice.StoreBrowseDataRequest` alongside `IncludeAssets`. Read
+`StoreItem.SupportedLanguages` from `GetItems` and call
+`support, valid := storefront.StoreBrowseLanguage(row)`. Exactly one of
+`elanguage` and `eadditionallanguage` must be nonnegative. Unknown numeric
+IDs keep their field and number in `SteamName` with `Known=false`.
+`supported` means Interface. A missing flag stays nil, distinct from false.
+The request language selects the store context, not the supported languages.
+
 `GetAdjacentPartnerEvents` wraps the public Store events JSON endpoint used by
 Steam partner news pages. The method exposes a stable typed subset and preserves
 raw nested payloads for callers that need fields not yet typed by the SDK.
@@ -83,6 +92,8 @@ Use `PartnerEvent.CoverURL` for the localized capsule or title image when Steam 
 Use `PartnerEvent.AnnouncementURL` for the article link. Store event routes use
 the outer event GID. Community announcement routes use the announcement body GID.
 The raw `AnnouncementBody.URL` remains available.
+
+The observed, unofficial endpoint accepts one positive `AnnouncementGID` or `EventGID`. Anchors can repeat in the response. Zero counts keep the defaults (1 before, 10 after) unless `CountBeforeSet` or `CountAfterSet` is true. Steam may change ordering and coverage.
 
 `CollectAppReviews` builds on `ListAppReviews` and accumulates reviews into
 memory only when callers provide an explicit `MaxPages` or `MaxReviews` bound.

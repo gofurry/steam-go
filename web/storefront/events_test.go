@@ -109,3 +109,36 @@ func TestGetAdjacentPartnerEventsValidation(t *testing.T) {
 		t.Fatal("expected validation error for count after")
 	}
 }
+
+func TestAdjacentEventAnchors(t *testing.T) {
+	for _, tc := range []struct {
+		opts  *GetAdjacentPartnerEventsOptions
+		query string
+	}{
+		{nil, "appid=550&count_after=10&count_before=1"},
+		{&GetAdjacentPartnerEventsOptions{}, "appid=550&count_after=10&count_before=1"},
+		{&GetAdjacentPartnerEventsOptions{CountBeforeSet: true, CountAfter: 15, AnnouncementGID: 18446744073709551615, LanguageList: "6_0"}, "appid=550&count_after=15&count_before=0&gidannouncement=18446744073709551615&lang_list=6_0"},
+		{&GetAdjacentPartnerEventsOptions{CountAfterSet: true, EventGID: 123}, "appid=550&count_after=0&count_before=1&gidevent=123"},
+	} {
+		store := &recordingTransport{statuses: []int{200}, responseBody: `{"success":1,"events":[]}`}
+		if tc.opts != nil && tc.opts.AnnouncementGID != 0 {
+			store.responseBody = `{"success":1,"events":[{"gid":"0","announcement_body":{"gid":"18446744073709551615","event_gid":"0"}}]}`
+		}
+		s := newTestService(t, &recordingTransport{}, store, 4096)
+		page, err := s.GetAdjacentPartnerEvents(t.Context(), 550, tc.opts)
+		if err != nil || len(store.requests) != 1 || store.requests[0].query.Encode() != tc.query {
+			t.Fatalf("query %s: %+v %v", tc.query, store.requests, err)
+		}
+		if tc.opts != nil && tc.opts.AnnouncementGID != 0 {
+			if len(page.Events) != 1 || page.Events[0].GID != "0" || page.Events[0].AnnouncementBody.GID != "18446744073709551615" {
+				t.Fatal("missing repeated announcement anchor")
+			}
+		} else if len(page.Events) != 0 {
+			t.Fatal("expected empty page")
+		}
+	}
+	s := newTestService(t, &recordingTransport{}, &recordingTransport{}, 4096)
+	if _, err := s.GetAdjacentPartnerEventsRaw(t.Context(), 550, &GetAdjacentPartnerEventsOptions{AnnouncementGID: 1, EventGID: 2}); err == nil {
+		t.Fatal("accepted two anchors")
+	}
+}
